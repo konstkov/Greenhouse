@@ -1,5 +1,10 @@
 add_executable(${ProjectName}
         main.cpp
+        reading_task.cpp
+        control_task.cpp
+        wifi_task.cpp
+        local_ui_task.cpp
+        config.h
 )
 
 target_include_directories(${ProjectName} PRIVATE
