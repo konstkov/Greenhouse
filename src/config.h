@@ -1,5 +1,51 @@
 #pragma once
 
+#include "FreeRTOS.h"
+#include "pico/stdio.h"
+#include "hardware/gpio.h"
+#include <cstring>
+#include "queue.h"
+#include "pico/util/queue.h"
+#include <stdatomic.h>
+#include "event_groups.h"
+#include <ctime>
+#include <cstdio>
+#include <iostream>
+#include "../inc/modbus/ModbusClient.h"
+#include "../inc/modbus/ModbusRegister.h"
+#include "../inc/uart/PicoOsUart.h"
+
+#define CO2_TIMEOUT_1S 1000000
+#define CO2_TIMEOUT_30S 30000000
+#define DELAY 20
+#define BUF_SIZE 64
+#define CO2_VALVE 27
+
+#define UART_NR 1
+#define UART_TX_PIN 4
+#define UART_RX_PIN 5
+#define BAUD_RATE 9600
+#define STOP_BITS 2
+
+//global variables
+inline bool stabilization = false;
+
+struct modbus_data
+{
+	float co2;
+	uint16_t target_co2;
+	float t;
+	float rh;
+	uint16_t status;
+};
+
+enum class co2_control
+{
+	IDLE,
+	VALVE_OPEN,
+	STABILIZING
+    };
+
 #include "event_groups.h"
 #include "semphr.h"
 
