@@ -4,6 +4,7 @@ add_executable(${ProjectName}
         control_task.cpp
         wifi_task.cpp
         local_ui_task.cpp
+        config.cpp
         config.h
 )
 
