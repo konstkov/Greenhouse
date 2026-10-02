@@ -14,12 +14,17 @@
 #include "../inc/modbus/ModbusClient.h"
 #include "../inc/modbus/ModbusRegister.h"
 #include "../inc/uart/PicoOsUart.h"
+#include <sstream>
 
 #define CO2_TIMEOUT_1S 1000000
 #define CO2_TIMEOUT_30S 30000000
 #define DELAY 20
 #define BUF_SIZE 64
 #define CO2_VALVE 27
+#define CO2_SET_UPPER_LIMIT 1500
+#define CO2_SET_LOWER_LIMIT 400
+#define CO2_SAFETY_LIMIT 2000
+
 
 #define UART_NR 1
 #define UART_TX_PIN 4
@@ -27,16 +32,23 @@
 #define BAUD_RATE 9600
 #define STOP_BITS 2
 
-//global variables
-inline bool stabilization = false;
-
 struct modbus_data
 {
 	float co2;
-	uint16_t target_co2;
+	//uint16_t target_co2;
 	float t;
 	float rh;
 	uint16_t status;
+};
+
+struct uart_data
+{
+	uint8_t buffer[64];
+	std::string line;
+	int count;
+	std::string cmd;
+	uint16_t value;
+	bool echo;
 };
 
 enum class co2_control
@@ -44,7 +56,9 @@ enum class co2_control
 	IDLE,
 	VALVE_OPEN,
 	STABILIZING
-    };
+};
+
+void command_interpreter(PicoOsUart &u, uart_data *ud, uint16_t *target_co2);
 
 #include "event_groups.h"
 #include "semphr.h"
