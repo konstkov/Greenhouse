@@ -40,7 +40,7 @@ int main()
 
 	printf("\nBoot\n");
 
-	auto meas_queue = xQueueCreate(64, sizeof(modbus_data));
+	auto meas_queue = xQueueCreate(64, sizeof(system_data));
 
 	if( meas_queue == nullptr )
 	{

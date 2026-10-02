@@ -4,7 +4,7 @@
 
 #include "config.h"
 
-void command_interpreter(PicoOsUart &u, uart_data *ud, uint16_t *target_co2)
+void command_interpreter(PicoOsUart &u, uart_data *ud, system_data *s)
 {
 	u.write(ud->buffer, ud->count);
 	ud->buffer[ud->count] = '\0';
@@ -31,17 +31,21 @@ void command_interpreter(PicoOsUart &u, uart_data *ud, uint16_t *target_co2)
 		}
 		else if (ud->cmd == "reset" || ud->cmd == "RESET")
 		{
+			// reset to factory settings
+			shared_system_data.reset_system_data();
 
+			//debug print
+			printf("Resetting system to factory settings...\n");
 		}
 		else if (ud->cmd == "co2" || ud->cmd == "CO2")
 		{
 			// set target co2 level
 			if (ud->value <= CO2_SET_UPPER_LIMIT && ud->value >= CO2_SET_LOWER_LIMIT)
 			{
-				*target_co2 = ud->value;
+				s->target_co2 = ud->value;
 
 				//debug print
-				printf("Target co2 level is set to:%d\n", *target_co2);
+				printf("Target co2 level is set to:%d\n", s->target_co2);
 			}
 			else
 			{

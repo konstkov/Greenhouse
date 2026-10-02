@@ -4,6 +4,7 @@ add_executable(${ProjectName}
         local_ui_task.cpp
         reading_task.cpp
         wifi_task.cpp
+        config.cpp
         config.h
         Fmutex.cpp
         Fmutex.h

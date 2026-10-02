@@ -3,7 +3,7 @@
 #include <climits>
 #include <sstream>
 
-void control_co2 (co2_control &c, modbus_data *val, uint16_t target_co2)
+void control_co2 (co2_control &c, system_data *val, uint16_t target_co2)
 {
 	// initialize timestamp
 	static absolute_time_t co2_timestamp = get_absolute_time();
@@ -50,10 +50,14 @@ void control_co2 (co2_control &c, modbus_data *val, uint16_t target_co2)
 		}
 		case co2_control::STABILIZING:
 		{
+			// calculate time since co2 valve was closed
+			auto timeout = get_absolute_time() - co2_timestamp;
 
-			printf("Stabilizing..\n");
+			//debug print
+			printf("Stabilizing..(%llu s)\n", timeout / US_IN_S);
+
 			//if 30 seconds has passed and co2 level is stabilizing
-			if (get_absolute_time() - co2_timestamp >= CO2_TIMEOUT_30S)
+			if (timeout >= CO2_TIMEOUT_30S)
 			{
 				// update timestamp
 				co2_timestamp = get_absolute_time();
@@ -69,53 +73,59 @@ void control_co2 (co2_control &c, modbus_data *val, uint16_t target_co2)
 void control_task_func(void *param)
 {
 	// Task specific initializations
-	modbus_data val{};
+	//modbus_data val{};
+	auto s = shared_system_data.get_data();
 	uart_data ud{.echo = false};
 
-	uint16_t target_co2 = 1500;
 	co2_control c = co2_control::IDLE;
 	auto meas_queue = *(QueueHandle_t*) param;
 	PicoOsUart u(0, 0, 1, 115200);
 	gpio_init(CO2_VALVE);
 	gpio_set_dir(CO2_VALVE, GPIO_OUT);
 
-	printf("Please choose the command:\n\n"
+	printf("\nPlease choose the command:\n\n"
 	 "* 'ssid' - ssid.\n"
 	 "* 'wifi' - password.\n"
 	 "* 'reset' - restore to default.\n"
 	 "* 'co2' to set target CO2 level (in ppm).\n"
-	 "* 'echo' to display measured values'.\n");
+	 "* 'echo' to display measured values'.\n\n");
 
 	while (true)
 	{
-		// if there are characters received by UART
-		if(ud.count = u.read(ud.buffer, 63, 30); ud.count > 0)
-		{
-			// interpret the commands
-			command_interpreter(u, &ud, &target_co2);
-		}
+		printf("Target co2 inside control task before change:%d\n", s.target_co2);
 
 		// meas_queue blocking read
-		const auto rv = xQueueReceive(meas_queue, &val, portMAX_DELAY);
+		const auto rv = xQueueReceive(meas_queue, &s, portMAX_DELAY);
 
 		if (rv == pdPASS)
 		{
 			if (ud.echo)
 			{
-				printf("RH=%5.1f%%\n", val.rh);
-				printf("T=%5.1f\n", val.t);
-				printf("CO2=%5.1f\n", val.co2);
-				printf("Target CO2=%d\n", target_co2);
+				printf("RH=%5.1f%%\n", s.rh);
+				printf("T=%5.1f\n", s.t);
+				printf("CO2=%5.1f ppm\n", s.co2);
+				printf("Target CO2=%d\n", s.target_co2);
 			}
 		}
 		else
 		{
 			printf("Error reading from the queue.\n");
 		}
-		
+
+		// if there are characters received by UART
+		if(ud.count = u.read(ud.buffer, 63, 30); ud.count > 0)
+		{
+			// interpret the commands
+			command_interpreter(u, &ud, &s);
+		}
+
+		printf("Target co2 inside control task after change:%d\n", s.target_co2);
+
+		// after changing target_co2 value, write local copy of shared_data struct to private member of shared system data
+		shared_system_data.set_data(s);
+
 		// Poll state machine
-		control_co2(c, &val, target_co2);
+		control_co2(c, &s, s.target_co2);
 	}
 }
-
 
