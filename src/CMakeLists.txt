@@ -29,7 +29,7 @@ add_executable(${ProjectName}
         ../inc/modbus/ModbusClient.cpp
         ../inc/modbus/ModbusClient.h
         ../inc/
-        command_interpreter.cpp
+        user_input_sm.cpp
         #        ../inc/display/framebuf.cpp
 #        ../inc/display/framebuf.h
 #        ../inc/display/mono_vlsb.cpp

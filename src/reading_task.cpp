@@ -4,7 +4,6 @@ void reading_task_func(void *param)
 {
 	// Task specific initializations
 	// modbus_data m{};
-	auto s = shared_system_data.get_data();
 	auto meas_queue = *(QueueHandle_t *)param;
 	auto uart{std::make_shared<PicoOsUart>(UART_NR, UART_TX_PIN, UART_RX_PIN, BAUD_RATE,
 					       STOP_BITS)};
@@ -14,11 +13,15 @@ void reading_task_func(void *param)
 	ModbusRegister t(rtu_client, 241, 257);
 	ModbusRegister produal(rtu_client, 1, 0);
 
-	while (true) {
+	while (true)
+	{
+		// fetch the latest values on each iteration
+		auto s = shared_system_data.get_data();
+
+		// read and convert the values
 		s.rh = (float)(rh.read() / 10.0);
 		s.co2 = (float)co2.read();
 		s.t = (float)t.read() / 10;
-		printf("Target co2 inside reading task:%d\n", s.target_co2);
 
 		xQueueSend(meas_queue, &s, 0);
 

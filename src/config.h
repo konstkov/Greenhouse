@@ -43,8 +43,10 @@ struct uart_data
 {
 	uint8_t buffer[64];
 	std::string line;
+	std::string arg1;
+	std::string arg2;
+	std::string arg3;
 	int count;
-	std::string cmd;
 	uint16_t value;
 	bool echo;
 };
@@ -54,6 +56,13 @@ enum class co2_control
 	IDLE,
 	VALVE_OPEN,
 	STABILIZING
+};
+
+enum class input_validation_state
+{
+	IDLE,
+	INPUT_PARSING,
+	CMD_INTERPRETER,
 };
 
 extern EventGroupHandle_t event_group;
@@ -68,11 +77,16 @@ struct system_data
 	uint16_t fan_speed;
 };
 
+struct measurements
+{
+
+};
+
 void reading_task_func(void *param);
 void control_task_func(void *param);
 void wifi_task_func(void *param);
 void local_ui_task_func(void *param);
-void command_interpreter(PicoOsUart &u, uart_data *ud, system_data *s);
+void user_input_sm(input_validation_state &i, uart_data *ud, system_data *s, PicoOsUart &u);
 
 class Shared_System_Data
 {
@@ -105,3 +119,4 @@ public:
 };
 
 extern Shared_System_Data shared_system_data;
+extern bool echo;

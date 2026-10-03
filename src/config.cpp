@@ -4,6 +4,7 @@
 
 Shared_System_Data shared_system_data;
 EventGroupHandle_t event_group;
+bool echo;
 
 Shared_System_Data::Shared_System_Data()
 {
