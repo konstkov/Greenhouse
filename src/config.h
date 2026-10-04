@@ -69,8 +69,8 @@ extern EventGroupHandle_t event_group;
 
 struct system_data
 {
-	char * wifi_ssid;
-	char * wifi_password;
+	const char * wifi_ssid;
+	const char * wifi_password;
 	uint8_t status;
 	float co2;
 	uint16_t target_co2;
@@ -103,18 +103,11 @@ public:
 	void set_data(struct system_data);
 	struct system_data get_data();
 
-	// inline void reset_system_data()
-	// {
-	// 	data.status = 0x00;
-	// 	data.co2 = 0.0f;
-	// 	data.target_co2 = DEFAULT_CO2_SET_POINT;
-	// 	data.t = 0.0f;
-	// 	data.fan_speed = 0;
-	// }
-
-	// Ideally should be everything that needs to be persistent, also network credentials
+	/* Ideally should be everything that needs to be persistent, also network credentials */
 	inline void reset_system_data()
 	{
+		data.wifi_ssid = "";
+		data.wifi_password = "";
 		data.status = 0x00;
 		data.target_co2 = DEFAULT_CO2_SET_POINT;
 	}

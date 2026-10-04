@@ -7,8 +7,8 @@
 void display_instructions()
 {
 	printf("\nPlease choose the command:\n\n"
-	 "* 'ssid' - ssid.\n"
-	 "* 'wifi' - password.\n"
+	 "* 'ssid' followed by ssid value.\n"
+	 "* 'password' followed by password value.\n"
 	 "* 'reset' - restore to default.\n"
 	 "* 'co2' to set target CO2 level (in ppm).\n"
 	 "* 'echo' to display measured values'.\n\n");
@@ -49,14 +49,9 @@ bool input_parser(uart_data *ud, PicoOsUart &u)
 		// create a string stream from line
 		std::istringstream input(ud->line);
 
-		//extract the command (first token)
+		//extract three tokens
 		input >> ud->arg1;
-
-		// extract int value (second token)
 		input >> ud->arg2;
-		//input >> ud->value;
-
-		//extract whatever is after two tokens (which will fail input validation in case it's not empty)
 		input >> ud->arg3;
 
 		// clear the entered line
@@ -70,61 +65,25 @@ bool input_parser(uart_data *ud, PicoOsUart &u)
 
 void command_interpreter(uart_data *ud, system_data *s)
 {
-	// command validation
-	if (ud->arg2.empty())
+	/* all commands use format 'cmd <val>' (2 args),
+	except commands 'echo' and 'reset' (only 1 arg)
+	we want to make sure user doesn't give too many arguments */
+	if (!ud->arg2.empty() && ud->arg3.empty())
 	{
 		if(ud->arg1 == "ssid")
 		{
-			//prompt user to enter WiFi SSID
-			printf("\nPlease enter WiFi SSID: \n");
-
-			std::cout << "arg1: " << ud->arg1 << std::endl;
-			std::cout << "arg2: " << ud->arg2 << std::endl;
-			std::cout << "arg3: " << ud->arg3 << std::endl;
-
 			// set WiFi SSID
-
+			s->wifi_ssid = ud->arg2.c_str();
 		}
 		else if (ud->arg1 == "password")
 		{
-			//prompt user to enter WiFi password
-			printf("\nPlease enter WiFi password: \n");
-
 			// set WiFi password
+			s->wifi_password = ud->arg2.c_str();
 		}
-		else if (ud->arg1 == "reset")
-		{
-			// reset to factory settings
-			shared_system_data.reset_system_data();
-
-			//debug print
-			printf("Resetting system to factory settings...\n");
-		}
-		else if (ud->arg1 == "echo")
-		{
-			// enable terminal echo
-			if (!echo)
-			{
-				printf("Echo ON!\n");
-				echo = true;
-			}
-			else
-			{
-				printf("Echo OFF!\n");
-				echo = false;
-			}
-		}
-		else
-		{
-			printf("Invalid command.\n");
-		}
-	}
-	else
-	{
-		if (ud->arg1 == "co2")
+		else if (ud->arg1 == "co2")
 		{
 			// is the second arg a valid int value and there is nothing else after 2 args?
-			if (val_validator(ud) && ud->arg3.empty())
+			if (val_validator(ud))
 			{
 				// set target co2 level
 				if (ud->value <= CO2_SET_UPPER_LIMIT && ud->value >= CO2_SET_LOWER_LIMIT)
@@ -148,11 +107,37 @@ void command_interpreter(uart_data *ud, system_data *s)
 				printf("Error, the value should only contain digits between 0 and 9.\n");
 			}
 		}
-		else
+	}
+	else if (ud->arg2.empty())
+	{
+		if (ud->arg1 == "reset")
 		{
-			printf("Invalid command.\n");
+			// reset to factory settings
+			shared_system_data.reset_system_data();
+
+			//debug print
+			printf("Resetting system to factory settings...\n");
+		}
+		if (ud->arg1 == "echo")
+		{
+			// enable terminal echo
+			if (!echo)
+			{
+				printf("Echo ON!\n");
+				echo = true;
+			}
+			else
+			{
+				printf("Echo OFF!\n");
+				echo = false;
+			}
 		}
 	}
+	else
+	{
+		printf("Invalid command.\n");
+	}
+
 	ud->arg1.clear();
 	ud->arg2.clear();
 	ud->arg3.clear();

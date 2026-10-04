@@ -82,6 +82,7 @@ void control_task_func(void *param)
 	auto s = shared_system_data.get_data();
 	co2_control c = co2_control::IDLE;
 	auto meas_queue = *(QueueHandle_t*) param;
+	bool first_data = true;
 
 	gpio_init(CO2_VALVE);
 	gpio_set_dir(CO2_VALVE, GPIO_OUT);
@@ -107,17 +108,25 @@ void control_task_func(void *param)
 					printf("Status code #%d: %u\n", i, (s.status >> i) & 1);
 				}
 			}
+
+			// First data set since bootup?
+			if (first_data)
+			{
+				// Data ready event group set
+				xEventGroupSetBits(event_group, DATA_READY_EVENT);
+				first_data = false;
+			}
+
+			// Poll co2 state machine
+			control_co2(c, &s);
+
+			// Update system's shared data
+			shared_system_data.set_data(s);
 		}
 		else
 		{
 			printf("Error reading from the queue.\n");
 		}
-
-		// Poll co2 state machine
-		control_co2(c, &s);
-
-		//update status in global system data object
-		shared_system_data.set_data(s);
 	}
 }
 
