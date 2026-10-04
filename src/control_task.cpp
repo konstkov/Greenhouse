@@ -3,7 +3,7 @@
 #include <climits>
 #include <sstream>
 
-void control_co2 (co2_control &c, const system_data *s)
+void control_co2 (co2_control &c, system_data *s)
 {
 	// initialize timestamp
 	static absolute_time_t co2_timestamp = get_absolute_time();
@@ -43,6 +43,9 @@ void control_co2 (co2_control &c, const system_data *s)
 			   	// update timestamp
 			   	co2_timestamp = get_absolute_time();
 
+				//update status (1 - stabilization on, 0 << 4 for co2 valve)
+				s->status |= 1 << 4;
+
 				// change to the next state
 				c = co2_control::STABILIZING;
 			}
@@ -62,6 +65,9 @@ void control_co2 (co2_control &c, const system_data *s)
 				// update timestamp
 				co2_timestamp = get_absolute_time();
 
+				//update status (0 - stabilization off, 0 << 4 for co2 valve)
+				s->status &= ~(1 << 4);
+
 				// return to idle state
 				c = co2_control::IDLE;
 			}
@@ -80,14 +86,6 @@ void control_task_func(void *param)
 	gpio_init(CO2_VALVE);
 	gpio_set_dir(CO2_VALVE, GPIO_OUT);
 
-	// Greetings to user
-	printf("\nPlease choose the command:\n\n"
-	 "* 'ssid' - ssid.\n"
-	 "* 'wifi' - password.\n"
-	 "* 'reset' - restore to default.\n"
-	 "* 'co2' to set target CO2 level (in ppm).\n"
-	 "* 'echo' to display measured values'.\n\n");
-
 	// main section
 	while (true)
 	{
@@ -102,6 +100,12 @@ void control_task_func(void *param)
 				printf("T=%5.1f\n", s.t);
 				printf("CO2=%5.1f ppm\n", s.co2);
 				printf("Target CO2=%d\n", s.target_co2);
+				printf("Fan speed: %d\n", s.fan_speed);
+
+				for (int i = 0; i < 8; i++)
+				{
+					printf("Status code #%d: %u\n", i, (s.status >> i) & 1);
+				}
 			}
 		}
 		else
@@ -109,8 +113,11 @@ void control_task_func(void *param)
 			printf("Error reading from the queue.\n");
 		}
 
-		// Poll state machines
+		// Poll co2 state machine
 		control_co2(c, &s);
+
+		//update status in global system data object
+		shared_system_data.set_data(s);
 	}
 }
 

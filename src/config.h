@@ -69,6 +69,8 @@ extern EventGroupHandle_t event_group;
 
 struct system_data
 {
+	char * wifi_ssid;
+	char * wifi_password;
 	uint8_t status;
 	float co2;
 	uint16_t target_co2;
@@ -86,7 +88,7 @@ void reading_task_func(void *param);
 void control_task_func(void *param);
 void wifi_task_func(void *param);
 void local_ui_task_func(void *param);
-void user_input_sm(input_validation_state &i, uart_data *ud, system_data *s, PicoOsUart &u);
+void serial_task_func(void *param);
 
 class Shared_System_Data
 {

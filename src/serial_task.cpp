@@ -1,17 +1,24 @@
 //
-// Created by Konstantin Kovalev on 1.10.2026.
+// Created by Konstantin Kovalev on 4.10.2026.
 //
 
 #include "config.h"
 
-#include <algorithm>
-
-// Source - https://stackoverflow.com/a/8889045
-// Posted by Blastfurnace
-// Retrieved 2026-10-03, License - CC BY-SA 3.0
+void display_instructions()
+{
+	printf("\nPlease choose the command:\n\n"
+	 "* 'ssid' - ssid.\n"
+	 "* 'wifi' - password.\n"
+	 "* 'reset' - restore to default.\n"
+	 "* 'co2' to set target CO2 level (in ppm).\n"
+	 "* 'echo' to display measured values'.\n\n");
+}
 
 bool is_digits(const std::string &str)
 {
+	// Source - https://stackoverflow.com/a/8889045
+	// Posted by Blastfurnace
+	// Retrieved 2026-10-03, License - CC BY-SA 3.0
 	return str.find_first_not_of("0123456789") == std::string::npos;
 }
 
@@ -33,10 +40,15 @@ bool input_parser(uart_data *ud, PicoOsUart &u)
 	u.write(ud->buffer, ud->count);
 	ud->buffer[ud->count] = '\0';
 	ud->line += reinterpret_cast<const char *>(ud->buffer);
+	// if enter pressed
 	if(ud->line.find_first_of("\n\r") != std::string::npos)
 	{
+		//echo 'enter' to terminal
 		u.send("\n");
+
+		// create a string stream from line
 		std::istringstream input(ud->line);
+
 		//extract the command (first token)
 		input >> ud->arg1;
 
@@ -63,11 +75,22 @@ void command_interpreter(uart_data *ud, system_data *s)
 	{
 		if(ud->arg1 == "ssid")
 		{
-			// enter ssid
+			//prompt user to enter WiFi SSID
+			printf("\nPlease enter WiFi SSID: \n");
+
+			std::cout << "arg1: " << ud->arg1 << std::endl;
+			std::cout << "arg2: " << ud->arg2 << std::endl;
+			std::cout << "arg3: " << ud->arg3 << std::endl;
+
+			// set WiFi SSID
+
 		}
-		else if (ud->arg1 == "wifi")
+		else if (ud->arg1 == "password")
 		{
-			// enter wifi (password?)
+			//prompt user to enter WiFi password
+			printf("\nPlease enter WiFi password: \n");
+
+			// set WiFi password
 		}
 		else if (ud->arg1 == "reset")
 		{
@@ -174,4 +197,21 @@ void user_input_sm(input_validation_state &i, uart_data *ud, system_data *s, Pic
 			break;
 		}
 	}
+}
+
+void serial_task_func(void *param)
+{
+	// Task specific initializations
+	PicoOsUart u(0, 0, 1, 115200);
+	uart_data ud{};
+	auto s = shared_system_data.get_data();
+	input_validation_state i = input_validation_state::IDLE;
+
+	// Print instructions for the user
+	display_instructions();
+
+	while (true)
+	{
+		user_input_sm(i, &ud, &s, u);
+	};
 }

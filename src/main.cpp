@@ -10,7 +10,10 @@
 #define CONTROL_TASK_PRIORITY (tskIDLE_PRIORITY + 3)
 
 #define WIFI_TASK_STACK_SIZE 512
+#define WIFI_TASK_PRIORITY (tskIDLE_PRIORITY + 1)
 #define LOCAL_UI_TASK_STACK_SIZE 512
+
+#define SERIAL_TASK_STACK_SIZE 512
 #define COMMUNICATION_TASK_PRIORITY (tskIDLE_PRIORITY + 1)
 
 /* This is needed for runtime statistics */
@@ -50,8 +53,9 @@ int main()
 
 	xTaskCreate(reading_task_func, "Reading", READING_TASK_STACK_SIZE, &meas_queue, READING_TASK_PRIORITY, nullptr);
 	xTaskCreate(control_task_func, "Control", CONTROL_TASK_STACK_SIZE, &meas_queue, CONTROL_TASK_PRIORITY, nullptr);
-	//xTaskCreate(wifi_task_func, "WIFI", WIFI_TASK_STACK_SIZE, nullptr, COMMUNICATION_TASK_PRIORITY, nullptr);
+	//xTaskCreate(wifi_task_func, "WIFI", WIFI_TASK_STACK_SIZE, nullptr, WIFI_TASK_PRIORITY, nullptr);
 	xTaskCreate(local_ui_task_func, "Local UI", LOCAL_UI_TASK_STACK_SIZE, nullptr, COMMUNICATION_TASK_PRIORITY, nullptr);
+	xTaskCreate(serial_task_func, "Serial/UART", SERIAL_TASK_STACK_SIZE, nullptr, COMMUNICATION_TASK_PRIORITY, nullptr);
 
 	vTaskStartScheduler();
 	while (true) {};

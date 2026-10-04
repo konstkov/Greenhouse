@@ -1,8 +1,9 @@
 add_executable(${ProjectName}
         main.cpp
         control_task.cpp
-        local_ui_task.cpp
+        serial_task.cpp
         reading_task.cpp
+        local_ui_task.cpp
         wifi_task.cpp
         config.cpp
         config.h
@@ -29,7 +30,6 @@ add_executable(${ProjectName}
         ../inc/modbus/ModbusClient.cpp
         ../inc/modbus/ModbusClient.h
         ../inc/
-        user_input_sm.cpp
         #        ../inc/display/framebuf.cpp
 #        ../inc/display/framebuf.h
 #        ../inc/display/mono_vlsb.cpp
