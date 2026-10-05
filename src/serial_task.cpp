@@ -107,6 +107,10 @@ void command_interpreter(uart_data *ud, system_data *s)
 				printf("Error, the value should only contain digits between 0 and 9.\n");
 			}
 		}
+		else
+		{
+			printf("Invalid command.\n");
+		}
 	}
 	else if (ud->arg2.empty())
 	{
@@ -118,7 +122,7 @@ void command_interpreter(uart_data *ud, system_data *s)
 			//debug print
 			printf("Resetting system to factory settings...\n");
 		}
-		if (ud->arg1 == "echo")
+		else if (ud->arg1 == "echo")
 		{
 			// enable terminal echo
 			if (!echo)
@@ -132,6 +136,10 @@ void command_interpreter(uart_data *ud, system_data *s)
 				echo = false;
 			}
 		}
+		else
+		{
+			printf("Invalid command.\n");
+		}
 	}
 	else
 	{
@@ -143,30 +151,40 @@ void command_interpreter(uart_data *ud, system_data *s)
 	ud->arg3.clear();
 }
 
-void user_input_sm(input_validation_state &i, uart_data *ud, system_data *s, PicoOsUart &u, QueueHandle_t talkback_cmd_queue)
+void user_input_sm(input_validation_state &i, input_mode &im, uart_data *ud, system_data *s, PicoOsUart &u, const QueueHandle_t &talkback_cmd_queue)
 {
 	switch (i)
 	{
 		case input_validation_state::IDLE:
 		{
-			// if there are characters received by UART
-			if(ud->count = u.read(ud->buffer, 63, 30); ud->count > 0)
-			// or there are any commands from thingspeak in the queue
-			{
-				std::cout << "Buffer: " << ud->buffer << std::endl;
-				// //turn off the terminal echo if user is typing
-				// echo = false;
+			//if user chose UART mode
+			if (im == input_mode::UART)
+			{ // if there are characters received by UART
+				if(ud->count = u.read(ud->buffer, 63, 30); ud->count > 0)
+					// or there are any commands from thingspeak in the queue
+				{
+					// //turn off the terminal echo if user is typing
+					// echo = false;
 
-				// parse the user input
+					// parse the user input
+					i = input_validation_state::INPUT_PARSING;
+				}
+			}
+			//if user chose Thingspeak mode
+			if (im == input_mode::THINGSPEAK)
+			{
+				if (xQueueReceive(talkback_cmd_queue, &ud->buffer, 0) == pdTRUE)
+				{
+					std::cout << "Thingspeak cmd: " << ud->buffer << std::endl;
+					i = input_validation_state::INPUT_PARSING;
+				}
+			}
+			//if user chose Thingspeak mode
+			if (im == input_mode::UI)
+			{
+				// get commands from user interface
 				i = input_validation_state::INPUT_PARSING;
 			}
-			else if (xQueueReceive(talkback_cmd_queue, ud->buffer, 0) == pdTRUE)
-			{
-				std::cout << "Buffer: " << ud->buffer << std::endl;
-				printf("Received from the cmd queue!\n");
-				i = input_validation_state::INPUT_PARSING;
-			}
-
 			break;
 		}
 		case input_validation_state::INPUT_PARSING:
@@ -200,6 +218,7 @@ void serial_task_func(void *param)
 	uart_data ud{};
 	auto s = shared_system_data.get_data();
 	input_validation_state i = input_validation_state::IDLE;
+	input_mode im = input_mode::THINGSPEAK;
 	auto talkback_cmd_queue = *(QueueHandle_t *)param;
 
 	// Print instructions for the user
@@ -207,6 +226,6 @@ void serial_task_func(void *param)
 
 	while (true)
 	{
-		user_input_sm(i, &ud, &s, u, talkback_cmd_queue);
+		user_input_sm(i,im, &ud, &s, u, talkback_cmd_queue);
 	};
 }

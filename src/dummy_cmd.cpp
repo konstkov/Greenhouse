@@ -8,7 +8,7 @@ void dummy_cmd_func(void *param)
 {
 	auto talkback_cmd_queue = *(QueueHandle_t *)param;
 
-	const char * dummy_cmds[][CMD_BUF_SIZE] =
+	const char * dummy_cmds[] =
 	{
 		"co2",
 		"echo",
@@ -16,6 +16,8 @@ void dummy_cmd_func(void *param)
 		"ssid blabla",
 		"oasswird bleble"
 	};
+
+	const char * dummy_cmd = "echo";
 
 	int i = 0;
 

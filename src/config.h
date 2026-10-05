@@ -59,6 +59,13 @@ enum class co2_control
 	STABILIZING
 };
 
+enum class input_mode
+{
+	UART,
+	UI,
+	THINGSPEAK
+};
+
 enum class input_validation_state
 {
 	IDLE,
@@ -90,7 +97,7 @@ void control_task_func(void *param);
 void wifi_task_func(void *param);
 void local_ui_task_func(void *param);
 void serial_task_func(void *param);
-//void dummy_cmd_func(void *param);
+void dummy_cmd_func(void *param);
 
 class Shared_System_Data
 {
