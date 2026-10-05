@@ -29,7 +29,6 @@ void reading_task_func(void *param)
 			s.status &= ~(1 << i);
 		}
 
-
 		s.status |= rh.read(read_value) << 0;
 		s.rh = (float)(read_value / 10.0);
 

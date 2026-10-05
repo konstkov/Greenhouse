@@ -143,7 +143,7 @@ void command_interpreter(uart_data *ud, system_data *s)
 	ud->arg3.clear();
 }
 
-void user_input_sm(input_validation_state &i, uart_data *ud, system_data *s, PicoOsUart &u)
+void user_input_sm(input_validation_state &i, uart_data *ud, system_data *s, PicoOsUart &u, QueueHandle_t talkback_cmd_queue)
 {
 	switch (i)
 	{
@@ -151,13 +151,22 @@ void user_input_sm(input_validation_state &i, uart_data *ud, system_data *s, Pic
 		{
 			// if there are characters received by UART
 			if(ud->count = u.read(ud->buffer, 63, 30); ud->count > 0)
+			// or there are any commands from thingspeak in the queue
 			{
+				std::cout << "Buffer: " << ud->buffer << std::endl;
 				// //turn off the terminal echo if user is typing
 				// echo = false;
 
 				// parse the user input
 				i = input_validation_state::INPUT_PARSING;
 			}
+			else if (xQueueReceive(talkback_cmd_queue, ud->buffer, 0) == pdTRUE)
+			{
+				std::cout << "Buffer: " << ud->buffer << std::endl;
+				printf("Received from the cmd queue!\n");
+				i = input_validation_state::INPUT_PARSING;
+			}
+
 			break;
 		}
 		case input_validation_state::INPUT_PARSING:
@@ -191,12 +200,13 @@ void serial_task_func(void *param)
 	uart_data ud{};
 	auto s = shared_system_data.get_data();
 	input_validation_state i = input_validation_state::IDLE;
+	auto talkback_cmd_queue = *(QueueHandle_t *)param;
 
 	// Print instructions for the user
 	display_instructions();
 
 	while (true)
 	{
-		user_input_sm(i, &ud, &s, u);
+		user_input_sm(i, &ud, &s, u, talkback_cmd_queue);
 	};
 }

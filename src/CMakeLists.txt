@@ -3,6 +3,7 @@ add_executable(${ProjectName}
         control_task.cpp
         serial_task.cpp
         reading_task.cpp
+        #dummy_cmd.cpp
         local_ui_task.cpp
         wifi_task.cpp
         config.cpp

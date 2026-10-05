@@ -25,6 +25,7 @@
 #define CO2_TIMEOUT_30S ( 30 * US_IN_S )
 #define DELAY 20
 #define BUF_SIZE 64
+#define CMD_BUF_SIZE 10
 #define CO2_VALVE 27
 #define CO2_SET_UPPER_LIMIT 1500
 #define CO2_SET_LOWER_LIMIT 400
@@ -89,6 +90,7 @@ void control_task_func(void *param);
 void wifi_task_func(void *param);
 void local_ui_task_func(void *param);
 void serial_task_func(void *param);
+//void dummy_cmd_func(void *param);
 
 class Shared_System_Data
 {
